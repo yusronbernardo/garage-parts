@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoRank GCC — Garage &amp; Auto-Parts Marketplace Ranking Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f8fafc; color: #0f172a; }
+    .tab-active { background: #0f172a; color: #ffffff; }
+    .tab-idle { background: #ffffff; color: #475569; border: 1px solid #e2e8f0; }
+    .tab-idle:hover { background: #f1f5f9; color: #0f172a; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-xs font-bold text-white">
+          AR
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-slate-900">
+            AutoRank GCC — Marketplace Algorithm Simulator
+          </h1>
+          <p class="text-[11px] text-slate-500">
+            100% Python + SQLite · Qatar/GCC Garage Matching · Parts Priority · Anti-Gaming · Demand Radar · A/B Testing
+          </p>
+        </div>
+      </div>
+      <a href="/docs" target="_blank" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+        OpenAPI / Swagger →
+      </a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2" id="tabs">
+      <button data-tab="matching" class="tab-btn tab-active rounded-lg px-3.5 py-2 text-xs font-semibold transition">1. Garage Matcher</button>
+      <button data-tab="priority" class="tab-btn tab-idle rounded-lg px-3.5 py-2 text-xs font-semibold transition">2. Parts Priority Allocator</button>
+      <button data-tab="quotes" class="tab-btn tab-idle rounded-lg px-3.5 py-2 text-xs font-semibold transition">3. Supplier &amp; Scrap Ranker</button>
+      <button data-tab="radar" class="tab-btn tab-idle rounded-lg px-3.5 py-2 text-xs font-semibold transition">4. Demand Radar (SQL)</button>
+      <button data-tab="abtest" class="tab-btn tab-idle rounded-lg px-3.5 py-2 text-xs font-semibold transition">5. v1 vs ML v2 A/B Test</button>
+    </nav>
+
+    <!-- TAB 1: GARAGE MATCHER -->
+    <section id="panel-matching" class="tab-panel grid gap-6 lg:grid-cols-12">
+      <div class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-4">
+        <h2 class="text-sm font-bold text-slate-900">Car Owner Repair Request</h2>
+        <div class="space-y-3 text-xs">
+          <label class="block">
+            <span class="font-medium text-slate-600">Customer Zone (Qatar)</span>
+            <select id="m-zone" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2"></select>
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="font-medium text-slate-600">Vehicle Make</span>
+              <select id="m-make" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2">
+                <option>Toyota</option>
+                <option>Nissan</option>
+                <option>Lexus</option>
+                <option>Honda</option>
+                <option>Mitsubishi</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-600">Max Budget (QAR)</span>
+              <input id="m-budget" type="number" value="300" min="50" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+            </label>
+          </div>
+          <label class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">
+            <input id="m-antigaming" type="checkbox" checked class="h-4 w-4 accent-emerald-700" />
+            Enable Anti-Gaming Rules (Ghosting / Lowball / Spam)
+          </label>
+        </div>
+
+        <div class="space-y-2 border-t border-slate-100 pt-3">
+          <div class="text-xs font-bold text-slate-700">Live Weight Tuning (Founder Controls)</div>
+          <div id="weight-sliders" class="space-y-2 text-[11px]"></div>
+        </div>
+
+        <button id="btn-run-match" class="w-full rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800">
+          Run Garage Matching Algorithm
+        </button>
+      </div>
+
+      <div class="space-y-3 lg:col-span-8">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Ranked Garages &amp; Plain-English Explanations</h2>
+          <span id="m-meta" class="text-[11px] text-slate-500"></span>
+        </div>
+        <div id="m-results" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PARTS PRIORITY -->
+    <section id="panel-priority" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
+        <label class="min-w-[260px] flex-1">
+          <span class="font-medium text-slate-600">Scarce Part Under Contention</span>
+          <select id="p-sku" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2"></select>
+        </label>
+        <label class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">
+          <input id="p-antigaming" type="checkbox" checked class="h-4 w-4 accent-emerald-700" />
+          Enable Anti-Gaming Demotion
+        </label>
+        <button id="btn-run-priority" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
+          Allocate Priority Queue
+        </button>
+      </div>
+      <div id="p-banner" class="hidden rounded-xl border p-3.5 text-xs"></div>
+      <div id="p-results" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: SUPPLIER & SCRAP RANKER -->
+    <section id="panel-quotes" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
+        <label class="min-w-[240px] flex-1">
+          <span class="font-medium text-slate-600">Select Active RFQ</span>
+          <select id="q-rfq" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2"></select>
+        </label>
+        <label>
+          <span class="font-medium text-slate-600">Preferred Condition</span>
+          <select id="q-cond" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-2">
+            <option value="any">Any (OEM &gt; Aftermarket &gt; Scrap)</option>
+            <option value="oem">OEM Genuine</option>
+            <option value="aftermarket">Aftermarket</option>
+            <option value="scrap">Verified Scrap</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-900">
+          <input id="q-antigaming" type="checkbox" checked class="h-4 w-4 accent-emerald-700" />
+          Anti-Gaming (Lowball &amp; Spam Filter)
+        </label>
+        <button id="btn-run-quotes" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
+          Rank Quotes
+        </button>
+      </div>
+      <div id="q-meta" class="text-xs text-slate-600"></div>
+      <div id="q-results" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: DEMAND RADAR -->
+    <section id="panel-radar" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
+        <label>
+          <span class="font-medium text-slate-600">Zone</span>
+          <select id="r-zone" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-2">
+            <option value="all">All Qatar Zones</option>
+          </select>
+        </label>
+        <label>
+          <span class="font-medium text-slate-600">Vehicle Make</span>
+          <select id="r-make" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-2">
+            <option value="all">All Makes</option>
+            <option>Toyota</option>
+            <option>Nissan</option>
+            <option>Lexus</option>
+            <option>Honda</option>
+            <option>Mitsubishi</option>
+          </select>
+        </label>
+        <label>
+          <span class="font-medium text-slate-600">Forecast Horizon</span>
+          <select id="r-horizon" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-2">
+            <option value="7">Next 7 Days</option>
+            <option value="14">Next 14 Days</option>
+          </select>
+        </label>
+        <button id="btn-run-radar" class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800">
+          Run SQL Demand Radar
+        </button>
+      </div>
+      <div id="r-results" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs"></div>
+    </section>
+
+    <!-- TAB 5: A/B TEST -->
+    <section id="panel-abtest" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Rule-Based v1 → ML-Assisted Logistic Scorer v2 (Offline A/B Replay)</h2>
+          <p class="mt-1 text-xs text-slate-600">
+            Trains a pure-Python L2-regularized Logistic Regression scorer on 70% of historical WhatsApp booking outcomes and evaluates both models on held-out customer slates.
+          </p>
+        </div>
+        <button id="btn-run-ab" class="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800">
+          Run A/B Experiment
+        </button>
+      </div>
+      <div id="ab-results" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <script>
+    let META = null;
+    const WEIGHT_KEYS = [
+      ["distance", "Distance (Haversine)"],
+      ["specialty", "Car Make Specialty"],
+      ["response_speed", "WhatsApp Response Speed"],
+      ["rating", "Bayesian Rating"],
+      ["price", "Price Fit"],
+      ["availability", "Slot Availability"],
+    ];
+
+    function badge(flag) {
+      const isBoost = flag.includes("BOOST");
+      const cls = isBoost
+        ? "bg-emerald-100 text-emerald-800"
+        : "bg-rose-100 text-rose-800";
+      return `<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${cls}">${flag}</span>`;
+    }
+
+    function scoreBar(label, value) {
+      const pct = Math.round(value * 100);
+      return `
+        <div>
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>${label}</span><span>${pct}%</span>
+          </div>
+          <div class="mt-0.5 h-1.5 w-full rounded-full bg-slate-100">
+            <div class="h-1.5 rounded-full bg-emerald-600" style="width:${pct}%"></div>
+          </div>
+        </div>`;
+    }
+
+    async function init() {
+      const res = await fetch("/api/meta");
+      META = await res.json();
+
+      // Populate zones
+      const mZone = document.getElementById("m-zone");
+      const rZone = document.getElementById("r-zone");
+      META.zones.forEach((z) => {
+        mZone.innerHTML += `<option value="${z.lat},${z.lng}">${z.name}</option>`;
+        rZone.innerHTML += `<option value="${z.name}">${z.name}</option>`;
+      });
+
+      // Populate weight sliders
+      const sliders = document.getElementById("weight-sliders");
+      WEIGHT_KEYS.forEach(([k, label]) => {
+        const val = META.default_weights[k];
+        sliders.innerHTML += `
+          <label class="block">
+            <div class="flex justify-between text-slate-600">
+              <span>${label}</span>
+              <span id="wv-${k}" class="font-mono font-semibold">${val.toFixed(2)}</span>
+            </div>
+            <input type="range" id="w-${k}" min="0" max="0.6" step="0.02" value="${val}"
+              class="w-full accent-emerald-700"
+              oninput="document.getElementById('wv-${k}').textContent=Number(this.value).toFixed(2)" />
+          </label>`;
+      });
+
+      // Populate parts with active requests first
+      const pSku = document.getElementById("p-sku");
+      META.parts.filter((p) => p.active_requests > 0).forEach((p) => {
+        pSku.innerHTML += `<option value="${p.sku}">${p.sku} — ${p.name} (${p.active_requests} garages competing, conf ${Math.round(p.stock_confidence * 100)}%)</option>`;
+      });
+
+      // Populate RFQs
+      const qRfq = document.getElementById("q-rfq");
+      META.rfqs.forEach((r) => {
+        qRfq.innerHTML += `<option value="${r.rfq_id}">${r.rfq_id} — ${r.part_name} (${r.vehicle_make} ${r.vehicle_model}, ${r.quote_count} quotes)</option>`;
+      });
+
+      await runMatch();
+    }
+
+    async function runMatch() {
+      const [lat, lng] = document.getElementById("m-zone").value.split(",").map(Number);
+      const weights = {};
+      WEIGHT_KEYS.forEach(([k]) => {
+        weights[k] = Number(document.getElementById(`w-${k}`).value);
+      });
+
+      const res = await fetch("/api/match/garages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          car_make: document.getElementById("m-make").value,
+          car_model: "Standard",
+          service_type: "Repair & Diagnostics",
+          lat,
+          lng,
+          max_budget_qar: Number(document.getElementById("m-budget").value),
+          weights,
+          enable_anti_gaming: document.getElementById("m-antigaming").checked,
+          top_k: 8,
+        }),
+      });
+      const data = await res.json();
+      document.getElementById("m-meta").textContent =
+        `Market median labor: ${data.market_median_labor_qar} QAR · Showing top ${data.results.length} garages`;
+
+      document.getElementById("m-results").innerHTML = data.results.map((g) => `
+        <div class="rounded-xl border ${g.penalty > 0 ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-white"} p-4 shadow-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-xs font-bold text-white">#${g.rank}</span>
+                <span class="text-sm font-bold text-slate-900">${g.name}</span>
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">${g.plan_tier}</span>
+                ${g.flags.map(badge).join("")}
+              </div>
+              <p class="mt-1 text-xs text-slate-600">${g.explanation}</p>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-emerald-700">${(g.final_score * 100).toFixed(1)}</div>
+              <div class="text-[10px] text-slate-500">raw ${(g.raw_score * 100).toFixed(1)}${g.boost ? ` +${(g.boost * 100).toFixed(0)}` : ""}${g.penalty ? ` -${(g.penalty * 100).toFixed(0)}` : ""}</div>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            ${Object.entries(g.score_breakdown).map(([k, v]) => scoreBar(k, v)).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function runPriority() {
+      const res = await fetch("/api/allocate/part-priority", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          part_sku: document.getElementById("p-sku").value,
+          enable_anti_gaming: document.getElementById("p-antigaming").checked,
+        }),
+      });
+      const data = await res.json();
+      const banner = document.getElementById("p-banner");
+      banner.className = `rounded-xl border p-3.5 text-xs ${data.part.low_stock_confidence_warning ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700"}`;
+      banner.innerHTML = `<strong>${data.part.name} (${data.part.sku})</strong> · Warehouse: ${data.part.warehouse_zone} · Stock: ${data.part.stock_qty} (confidence ${Math.round(data.part.stock_confidence * 100)}%)<br/>${data.allocation_policy}`;
+
+      document.getElementById("p-results").innerHTML = data.queue.map((q) => `
+        <div class="rounded-xl border ${q.queue_position === 1 ? "border-emerald-300 bg-emerald-50/40" : q.penalty > 0 ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-white"} p-4 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">Queue #${q.queue_position}</span>
+                <span class="text-sm font-bold text-slate-900">${q.name}</span>
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">${q.plan_tier}</span>
+                <span class="rounded bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-800">${q.allocation_status}</span>
+                ${q.flags.map(badge).join("")}
+              </div>
+              <p class="mt-1 text-xs text-slate-600">${q.explanation}</p>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-emerald-700">${(q.priority_score * 100).toFixed(1)}</div>
+              <div class="text-[10px] text-slate-500">hold timer: ${q.hold_window_minutes} min</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function runQuotes() {
+      const res = await fetch("/api/rank/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rfq_id: document.getElementById("q-rfq").value,
+          preferred_condition: document.getElementById("q-cond").value,
+          enable_anti_gaming: document.getElementById("q-antigaming").checked,
+        }),
+      });
+      const data = await res.json();
+      document.getElementById("q-meta").innerHTML =
+        `<strong>${data.part_name}</strong> (${data.vehicle}) · Market Median: <strong>${data.market_median_qar} QAR</strong> · Lowball red-flag threshold: &lt; ${Math.round(data.market_median_qar * 0.45)} QAR`;
+
+      document.getElementById("q-results").innerHTML = data.quotes.map((q) => `
+        <div class="rounded-xl border ${q.penalty > 0 ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-white"} p-4 shadow-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-xs font-bold text-white">#${q.rank}</span>
+                <span class="text-sm font-bold text-slate-900">${q.supplier_name}</span>
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">${q.condition}</span>
+                ${q.flags.map(badge).join("")}
+              </div>
+              <p class="mt-1 text-xs text-slate-600">${q.explanation}</p>
+              ${q.integrity_notes.length ? `<p class="mt-1 text-[11px] font-medium text-rose-700">${q.integrity_notes.join(" ")}</p>` : ""}
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-emerald-700">${(q.final_score * 100).toFixed(1)}</div>
+              <div class="text-[10px] text-slate-500">${q.price_qar} QAR (${q.price_vs_median_pct}% median)</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function runRadar() {
+      const zone = document.getElementById("r-zone").value;
+      const make = document.getElementById("r-make").value;
+      const horizon = document.getElementById("r-horizon").value;
+      const res = await fetch(`/api/demand-radar?zone=${encodeURIComponent(zone)}&make=${encodeURIComponent(make)}&horizon_days=${horizon}`);
+      const data = await res.json();
+
+      const urgCls = (u) => u === "CRITICAL" ? "bg-rose-100 text-rose-800" : u === "HIGH" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+      document.getElementById("r-results").innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Zone</th>
+              <th class="px-4 py-3">Part / Vehicle</th>
+              <th class="px-4 py-3">7d RFQs</th>
+              <th class="px-4 py-3">Velocity</th>
+              <th class="px-4 py-3">Stock / Forecast</th>
+              <th class="px-4 py-3">Urgency</th>
+              <th class="px-4 py-3">Actionable Recommendation</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${data.hotspots.map((h) => `
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-900">${h.zone}</td>
+                <td class="px-4 py-3"><div class="font-semibold text-slate-900">${h.part_name}</div><div class="text-[11px] text-slate-500">${h.vehicle} · ${h.part_sku}</div></td>
+                <td class="px-4 py-3 font-mono">${h.rfq_7d_qty} <span class="text-slate-400">(${h.rfq_30d_qty} / 30d)</span></td>
+                <td class="px-4 py-3 font-mono font-bold">${h.velocity_ratio}x</td>
+                <td class="px-4 py-3 font-mono">${h.current_stock_qty} in stock → <strong>${h.predicted_demand_units}</strong> needed</td>
+                <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${urgCls(h.urgency)}">${h.urgency}</span></td>
+                <td class="px-4 py-3 text-slate-600">${h.recommendation}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    async function runAbTest() {
+      const res = await fetch("/api/experiments/ab-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ group_size: 4, seed: 42 }),
+      });
+      const d = await res.json();
+      const a = d.variant_a_rule_based_v1;
+      const b = d.variant_b_ml_assisted_v2;
+      document.getElementById("ab-results").innerHTML = `
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
+          <strong>Founder Takeaway:</strong> ${d.founder_summary}
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div class="text-xs font-bold uppercase text-slate-500">Variant A · Rule-Based v1</div>
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="flex justify-between"><span>Top-1 Conversion Rate</span><strong class="font-mono">${a.top1_conversion_rate_pct}%</strong></div>
+              <div class="flex justify-between"><span>Avg Winner Response Time</span><strong class="font-mono">${a.avg_winner_response_min} min</strong></div>
+              <div class="flex justify-between"><span>Avg Winner Completion Rate</span><strong class="font-mono">${a.avg_winner_completion_pct}%</strong></div>
+              <div class="flex justify-between"><span>Gaming Suppression Rate</span><strong class="font-mono">${a.gaming_suppression_rate_pct}%</strong></div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-300 bg-white p-5 shadow-xs">
+            <div class="text-xs font-bold uppercase text-emerald-700">Variant B · ML-Assisted Logistic v2</div>
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="flex justify-between"><span>Top-1 Conversion Rate</span><strong class="font-mono text-emerald-700">${b.top1_conversion_rate_pct}% (${d.deltas.conversion_lift_pp >= 0 ? "+" : ""}${d.deltas.conversion_lift_pp} pp)</strong></div>
+              <div class="flex justify-between"><span>Avg Winner Response Time</span><strong class="font-mono text-emerald-700">${b.avg_winner_response_min} min</strong></div>
+              <div class="flex justify-between"><span>Avg Winner Completion Rate</span><strong class="font-mono text-emerald-700">${b.avg_winner_completion_pct}%</strong></div>
+              <div class="flex justify-between"><span>Gaming Suppression Rate</span><strong class="font-mono text-emerald-700">${b.gaming_suppression_rate_pct}%</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-slate-800">Learned Feature Weights (Pure-Python L2 Logistic Regression)</div>
+          <div class="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+            ${Object.entries(d.learned_v2_weights).map(([k, v]) => `
+              <div class="rounded-lg bg-slate-50 px-3 py-2">
+                <div class="text-[10px] text-slate-500">${k}</div>
+                <div class="font-mono font-bold ${v >= 0 ? "text-emerald-700" : "text-rose-700"}">${v >= 0 ? "+" : ""}${v}</div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.className = `tab-btn ${b.dataset.tab === target ? "tab-active" : "tab-idle"} rounded-lg px-3.5 py-2 text-xs font-semibold transition`;
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.classList.toggle("hidden", p.id !== `panel-${target}`);
+        });
+        if (target === "priority") runPriority();
+        if (target === "quotes") runQuotes();
+        if (target === "radar") runRadar();
+        if (target === "abtest") runAbTest();
+      });
+    });
+
+    document.getElementById("btn-run-match").addEventListener("click", runMatch);
+    document.getElementById("btn-run-priority").addEventListener("click", runPriority);
+    document.getElementById("btn-run-quotes").addEventListener("click", runQuotes);
+    document.getElementById("btn-run-radar").addEventListener("click", runRadar);
+    document.getElementById("btn-run-ab").addEventListener("click", runAbTest);
+
+    init();
+  </script>
+</body>
+</html>
